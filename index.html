@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CORTIS CITY RUN — Sharp V7</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f6;color:#253244;font:14px system-ui,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}h1{margin:0 0 7px;letter-spacing:.08em;font-size:24px}p{margin:0 0 12px;text-align:center}#game{width:min(100%,960px);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px #23354d29}canvas{display:block;width:100%;height:auto}
+</style></head><body><h1>CORTIS CITY RUN</h1><p>SPACE / ↑ / klik: lompat · 1 / 2 / 3: tes lokasi · P: pause · R: ulang · G: garis kaki</p><div id="game"></div>
+<script>
+const WIDTH=960,HEIGHT=540,SPEED=230,GROUND_Y=470;
+const AREAS=[
+ {key:'cityDesert',name:'CITY → AÇAÍ DESERT',file:'01_city_to_desert.webp'},
+ {key:'desertNight',name:'AÇAÍ DESERT → JOYRIDE NIGHT',file:'02_desert_to_night.webp'},
+ {key:'nightCity',name:'JOYRIDE NIGHT → CITY',file:'03_night_to_city.webp'}
+];
+class Journey extends Phaser.Scene{
+ constructor(){super('Journey')}
+ preload(){
+  AREAS.forEach(a=>this.load.image(a.key,'assets/backgrounds/'+a.file));
+  this.load.spritesheet('james','assets/characters/james/james_run_spritesheet.png',{frameWidth:192,frameHeight:256});
+ }
+ create(){
+  // TIGA FOTO ASLI — TIDAK ADA BLEND, BLUR, ATAU JPG PANORAMA
+  this.sequence=0; this.backgrounds=[]; this.nextX=0; this.paused=false; this.distance=0;
+  this.appendUntilFilled();
+  this.anims.create({key:'run',frames:this.anims.generateFrameNumbers('james',{start:0,end:5}),frameRate:9,repeat:-1});
+  this.player=this.add.sprite(165,GROUND_Y,'james').setOrigin(.5,1).setDisplaySize(124,165).setDepth(10).play('run');
+  this.vY=0;this.air=false;
+  const st={fontFamily:'Arial',fontSize:'21px',color:'#fff',stroke:'#26364d',strokeThickness:5};
+  this.scoreText=this.add.text(18,14,'SCORE 0',st).setDepth(20);
+  this.areaText=this.add.text(WIDTH-18,14,'CITY → AÇAÍ DESERT',st).setOrigin(1,0).setDepth(20);
+  this.line=this.add.graphics().setDepth(30).setVisible(false);this.line.lineStyle(2,0xff3355).lineBetween(0,GROUND_Y,WIDTH,GROUND_Y);
+  this.keys=this.input.keyboard.addKeys({space:'SPACE',up:'UP',one:'ONE',two:'TWO',three:'THREE',p:'P',r:'R',g:'G'});
+  this.input.keyboard.on('keydown-SPACE',e=>e.preventDefault());
+  this.input.on('pointerdown',()=>this.jump());
+ }
+ spawn(index,x){
+   const a=AREAS[index];const image=this.add.image(x,0,a.key).setOrigin(0,0).setDepth(0);
+   const factor=HEIGHT/image.height; image.setDisplaySize(image.width*factor,HEIGHT);
+   this.backgrounds.push({image,index}); return image.displayWidth;
+ }
+ appendUntilFilled(){
+  while(this.nextX<WIDTH+1){let index=this.sequence%AREAS.length;this.nextX+=this.spawn(index,this.nextX);this.sequence++}
+ }
+ seek(index){
+  this.backgrounds.forEach(b=>b.image.destroy()); this.backgrounds=[]; this.sequence=index; this.nextX=0;this.appendUntilFilled();this.areaText.setText(AREAS[index].name);
+ }
+ jump(){if(this.air||this.paused)return;this.air=true;this.vY=-690}
+ update(time,delta){
+  if(Phaser.Input.Keyboard.JustDown(this.keys.r)){this.scene.restart();return}
+  if(Phaser.Input.Keyboard.JustDown(this.keys.p))this.paused=!this.paused;
+  if(Phaser.Input.Keyboard.JustDown(this.keys.g))this.line.setVisible(!this.line.visible);
+  for(let i=0;i<3;i++)if(Phaser.Input.Keyboard.JustDown(this.keys[['one','two','three'][i]]))this.seek(i);
+  if(this.paused)return;
+  const dt=Math.min(delta/1000,.05),dx=SPEED*dt;
+  this.nextX-=dx;
+  for(const b of this.backgrounds)b.image.x-=dx;
+  this.backgrounds=this.backgrounds.filter(b=>{if(b.image.x+b.image.displayWidth<=-1){b.image.destroy();return false}return true});
+  this.appendUntilFilled();
+  const active=this.backgrounds.find(b=>b.image.x<=this.player.x&&b.image.x+b.image.displayWidth>this.player.x);
+  if(active)this.areaText.setText(AREAS[active.index].name);
+  if(Phaser.Input.Keyboard.JustDown(this.keys.space)||Phaser.Input.Keyboard.JustDown(this.keys.up))this.jump();
+  if(this.air){this.vY+=1700*dt;this.player.y+=this.vY*dt;if(this.player.y>=GROUND_Y){this.player.y=GROUND_Y;this.air=false;this.vY=0}}
+  this.distance+=dx;this.scoreText.setText('SCORE '+Math.floor(this.distance/20));
+ }
+}
+new Phaser.Game({type:Phaser.AUTO,width:WIDTH,height:HEIGHT,parent:'game',backgroundColor:'#a7c4d9',scene:Journey,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},render:{antialias:true,pixelArt:false}});
+</script></body></html>
