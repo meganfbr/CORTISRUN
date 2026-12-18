@@ -1,0 +1,25 @@
+{
+  "dependencies": {
+    "@supabase/server": "^1.10.0",
+    "@supabase/supabase-js": "^2.120.1"
+  },
+  "name": "cortisrun",
+  "version": "1.0.0",
+  "description": "1. Extract folder `CORTISRUN_FULL_GAME`. 2. Buka folder itu di VS Code. 3. Pakai extension **Live Server** lalu klik kanan `index.html` -> **Open with Live Server**, atau jalankan dari terminal:    ```powershell    py -m http.server 5500    ```    Buka `http://localhost:5500/`. 4. Perlu internet sekali membuka game, karena Phaser dimuat via CDN jsDelivr.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meganfbr/CORTISRUN.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/meganfbr/CORTISRUN/issues"
+  },
+  "homepage": "https://github.com/meganfbr/CORTISRUN#readme"
+}

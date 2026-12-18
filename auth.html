@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f2ea"><title>JOIN THE RUN — CORTIS CITY RUN</title><link rel="stylesheet" href="css/auth.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-config.js"></script><script src="js/supabase-client.js"></script><script src="js/auth.js" defer></script></head>
+<body><div class="shell"><header><a class="back" href="index.html">← Back</a><span class="badge">RUNNER ACCOUNT</span></header><main>
+<section class="info"><div class="info-top"><img src="assets/characters/martin/martin_idle.png" alt="Martin chibi"/><div><small>YOUR RUN STARTS HERE</small><h2>Save Runs &amp;<br> Rank Up.</h2></div></div><p>Create an account to play CORTIS CITY RUN, save your personal best, and join the Hall of Fame.</p><hr><div class="info-line">✦ 5 PLAYABLE RUNNERS</div><div class="info-line">✦ CITY → DESERT → NIGHT</div><div class="info-line">✦ GLOBAL HIGH SCORES</div><p class="fine">Email verification is required. No guest play in this version.</p></section>
+<section class="panel" aria-live="polite"><small>CORTIS CITY RUN</small><h1 id="heading">JOIN THE RUN</h1>
+<div class="tabs" id="tabs"><button id="registerTab" type="button" class="active">Create Account</button><button id="loginTab" type="button">Log In</button></div>
+<div id="message" role="status" hidden></div>
+<form id="authForm" novalidate><div class="field" id="usernameField"><label for="username">Runner Username</label><input id="username" name="username" autocomplete="username" maxlength="20" minlength="3" pattern="[A-Za-z0-9_]{3,20}" placeholder="seoul_runner" required><span>3–20 characters: letters, numbers, underscores.</span></div><div class="field" id="emailField"><label for="email">Email Address</label><input id="email" type="email" autocomplete="email" placeholder="runner@example.com" required></div><div class="field" id="passwordField"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div><button class="primary" id="submitBtn" type="submit">CREATE ACCOUNT →</button></form>
+<div class="secondary-actions" id="secondaryActions"><button id="forgotBtn" class="link-btn" type="button">Forgot password?</button><button id="resendBtn" class="link-btn" type="button">Resend verification email</button></div>
+<section id="verifySection" class="verify-section" hidden aria-labelledby="verifyHeading">
+  <div class="mail-symbol" aria-hidden="true">✉</div>
+  <h2 id="verifyHeading">CHECK YOUR EMAIL!</h2>
+  <p>We sent a confirmation link to your email. Open it to activate your runner account, then log in.</p>
+  <div class="verify-address" id="verifyAddress"></div>
+  <p class="verify-help">Nothing arrived? Check Inbox, Spam and Promotions. You can request another email below.</p>
+  <button class="primary full" type="button" id="verifyResendBtn">RESEND VERIFICATION EMAIL</button>
+  <p id="verifyCooldown" class="verify-cooldown" role="status"></p>
+  <button class="link-btn" type="button" id="verifyChangeEmail">Wrong email? Change email address</button>
+  <button class="link-btn" type="button" id="verifyLoginBtn">Already confirmed? Log in</button>
+</section>
+<div id="profileSetup" hidden><p>Your email is verified! Choose a unique username to unlock the game.</p><form id="profileForm"><div class="field"><label for="profileName">Runner Username</label><input id="profileName" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" placeholder="seoul_runner"></div><button class="primary" type="submit">SAVE PROFILE &amp; PLAY →</button></form></div>
+<div id="resetSection" hidden><p>Set a new password for your account.</p><form id="resetForm"><div class="field"><label for="newPassword">New Password</label><input type="password" id="newPassword" minlength="8" required placeholder="At least 8 characters"></div><button class="primary" type="submit">UPDATE PASSWORD →</button></form></div>
+<footer class="panel-foot">Fan-made, non-commercial CORTIS runner.</footer>
+</section></main></div></body></html>
