@@ -1,4 +1,4 @@
-# CORTIS CITY RUN — Stitch UX + Supabase Auth (V4)
+# CORTIS CITY RUN
 
 ## Run locally (Windows)
 1. Extract the zip into `D:\CORTISRUN` (back up the previous folder first).
