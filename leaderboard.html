@@ -1,1 +1,113 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hall of Fame — CORTIS CITY RUN</title><link rel="stylesheet" href="css/site.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-config.js"></script><script src="js/supabase-client.js"></script><script src="js/leaderboard.js" defer></script></head><body><div class="shell"><header class="header"><div class="heading"><a href="index.html" class="button small">← Back</a><div><small>GLOBAL TOP 100</small><h1>HALL OF FAME</h1></div></div><div class="pillnav"><button id="all" class="button primary small" type="button">All Time</button><button id="weekly" class="button small" type="button">Weekly</button></div></header><main class="content"><div class="grid three" id="podium"></div><div class="card" style="padding:0;margin-top:25px"><div class="leader-row" style="background:#efebe3;border-radius:22px 22px 0 0"><strong>RANK</strong><strong>RUNNER</strong><strong style="text-align:right">SCORE</strong></div><div id="rows"><div class="leader-row"><span>—</span><span>Loading validated ranking...</span><span></span></div></div></div><p class="notice" id="status" role="status">Only verified scores are eligible. Browser-reported scores cannot be trusted for a public ranking.</p></main></div></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hall of Fame — CORTIS CITY RUN</title>
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/site.css">
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/supabase-client.js"></script>
+
+    <!-- Leaderboard Logic -->
+    <script src="js/leaderboard.js" defer></script>
+</head>
+
+<body>
+    <div class="shell">
+
+        <!-- HEADER -->
+        <header class="header">
+            <div class="heading">
+
+                <a href="index.html" class="button small">
+                    ← Back
+                </a>
+
+                <div>
+                    <small>GLOBAL TOP 100</small>
+                    <h1>HALL OF FAME</h1>
+                </div>
+
+            </div>
+
+            <!-- LEADERBOARD FILTER -->
+            <div class="pillnav" aria-label="Leaderboard period">
+                <button
+                    id="all"
+                    class="button primary small"
+                    type="button"
+                    aria-pressed="true"
+                >
+                    All Time
+                </button>
+
+                <button
+                    id="weekly"
+                    class="button small"
+                    type="button"
+                    aria-pressed="false"
+                >
+                    Weekly
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="content">
+
+            <!-- TOP 3 PODIUM -->
+            <section aria-label="Top three runners">
+                <div class="grid three" id="podium"></div>
+            </section>
+
+            <!-- GLOBAL RANKING -->
+            <section
+                class="card"
+                style="padding: 0; margin-top: 25px;"
+                aria-label="Global runner rankings"
+            >
+
+                <!-- TABLE HEADER -->
+                <div
+                    class="leader-row"
+                    style="background: #efebe3; border-radius: 22px 22px 0 0;"
+                >
+                    <strong>RANK</strong>
+                    <strong>RUNNER</strong>
+                    <strong style="text-align: right;">SCORE</strong>
+                </div>
+
+                <!-- DYNAMIC LEADERBOARD ROWS -->
+                <div id="rows">
+                    <div class="leader-row">
+                        <span>—</span>
+                        <span>Loading validated ranking...</span>
+                        <span></span>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- STATUS MESSAGE -->
+            <p
+                class="notice"
+                id="status"
+                role="status"
+                aria-live="polite"
+            >
+                Only verified scores are eligible.
+                Browser-reported scores cannot be trusted
+                for a public ranking.
+            </p>
+
+        </main>
+    </div>
+</body>
+</html>

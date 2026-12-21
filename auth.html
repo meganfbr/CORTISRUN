@@ -1,25 +1,616 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f2ea"><title>JOIN THE RUN — CORTIS CITY RUN</title><link rel="stylesheet" href="css/auth.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-config.js"></script><script src="js/supabase-client.js"></script><script src="js/auth.js" defer></script></head>
-<body><div class="shell"><header><a class="back" href="index.html">← Back</a><span class="badge">RUNNER ACCOUNT</span></header><main>
-<section class="info"><div class="info-top"><img src="assets/characters/martin/martin_idle.png" alt="Martin chibi"/><div><small>YOUR RUN STARTS HERE</small><h2>Save Runs &amp;<br> Rank Up.</h2></div></div><p>Create an account to play CORTIS CITY RUN, save your personal best, and join the Hall of Fame.</p><hr><div class="info-line">✦ 5 PLAYABLE RUNNERS</div><div class="info-line">✦ CITY → DESERT → NIGHT</div><div class="info-line">✦ GLOBAL HIGH SCORES</div><p class="fine">Email verification is required. No guest play in this version.</p></section>
-<section class="panel" aria-live="polite"><small>CORTIS CITY RUN</small><h1 id="heading">JOIN THE RUN</h1>
-<div class="tabs" id="tabs"><button id="registerTab" type="button" class="active">Create Account</button><button id="loginTab" type="button">Log In</button></div>
-<div id="message" role="status" hidden></div>
-<form id="authForm" novalidate><div class="field" id="usernameField"><label for="username">Runner Username</label><input id="username" name="username" autocomplete="username" maxlength="20" minlength="3" pattern="[A-Za-z0-9_]{3,20}" placeholder="seoul_runner" required><span>3–20 characters: letters, numbers, underscores.</span></div><div class="field" id="emailField"><label for="email">Email Address</label><input id="email" type="email" autocomplete="email" placeholder="runner@example.com" required></div><div class="field" id="passwordField"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div><button class="primary" id="submitBtn" type="submit">CREATE ACCOUNT →</button></form>
-<div class="secondary-actions" id="secondaryActions"><button id="forgotBtn" class="link-btn" type="button">Forgot password?</button><button id="resendBtn" class="link-btn" type="button">Resend verification email</button></div>
-<section id="verifySection" class="verify-section" hidden aria-labelledby="verifyHeading">
-  <div class="mail-symbol" aria-hidden="true">✉</div>
-  <h2 id="verifyHeading">CHECK YOUR EMAIL!</h2>
-  <p>We sent a confirmation link to your email. Open it to activate your runner account, then log in.</p>
-  <div class="verify-address" id="verifyAddress"></div>
-  <p class="verify-help">Nothing arrived? Check Inbox, Spam and Promotions. You can request another email below.</p>
-  <button class="primary full" type="button" id="verifyResendBtn">RESEND VERIFICATION EMAIL</button>
-  <p id="verifyCooldown" class="verify-cooldown" role="status"></p>
-  <button class="link-btn" type="button" id="verifyChangeEmail">Wrong email? Change email address</button>
-  <button class="link-btn" type="button" id="verifyLoginBtn">Already confirmed? Log in</button>
-</section>
-<div id="profileSetup" hidden><p>Your email is verified! Choose a unique username to unlock the game.</p><form id="profileForm"><div class="field"><label for="profileName">Runner Username</label><input id="profileName" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" placeholder="seoul_runner"></div><button class="primary" type="submit">SAVE PROFILE &amp; PLAY →</button></form></div>
-<div id="resetSection" hidden><p>Set a new password for your account.</p><form id="resetForm"><div class="field"><label for="newPassword">New Password</label><input type="password" id="newPassword" minlength="8" required placeholder="At least 8 characters"></div><button class="primary" type="submit">UPDATE PASSWORD →</button></form></div>
-<footer class="panel-foot">Fan-made, non-commercial CORTIS runner.</footer>
-</section></main></div></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f6f2ea">
+
+    <title>JOIN THE RUN — CORTIS CITY RUN</title>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/auth.css">
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/supabase-client.js"></script>
+
+    <!-- Authentication logic -->
+    <script src="js/auth.js" defer></script>
+
+    <!-- Password field enhancements -->
+    <style>
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-wrapper input {
+            width: 100%;
+            padding-right: 56px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: #202124;
+            cursor: pointer;
+        }
+
+        .password-toggle:hover {
+            background: #efebe3;
+        }
+
+        .password-toggle:focus-visible {
+            outline: 2px solid #d66b3c;
+            outline-offset: 2px;
+        }
+
+        .password-toggle svg {
+            width: 21px;
+            height: 21px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .field-hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: #666665;
+        }
+
+        .password-error {
+            color: #b73535;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .password-error:empty {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+
+        <!-- HEADER -->
+        <header>
+            <a href="index.html" class="back">← Back</a>
+            <span class="badge">RUNNER ACCOUNT</span>
+        </header>
+
+        <main>
+
+            <!-- LEFT INFORMATION CARD -->
+            <section class="info">
+
+                <div class="info-top">
+                    <img
+                        src="assets/characters/martin/martin_idle.png"
+                        alt="Martin chibi character"
+                    >
+
+                    <div>
+                        <small>YOUR RUN STARTS HERE</small>
+                        <h2>Save Runs &amp;<br>Rank Up.</h2>
+                    </div>
+                </div>
+
+                <p>
+                    Create an account to play CORTIS CITY RUN,
+                    save your personal best, and join the Hall of Fame.
+                </p>
+
+                <hr>
+
+                <div class="info-line">✦ 5 PLAYABLE RUNNERS</div>
+                <div class="info-line">✦ CITY → DESERT → NIGHT</div>
+                <div class="info-line">✦ GLOBAL HIGH SCORES</div>
+
+                <p class="fine">
+                    Email verification is required.
+                    No guest play in this version.
+                </p>
+
+            </section>
+
+            <!-- RIGHT AUTHENTICATION PANEL -->
+            <section class="panel">
+
+                <small>CORTIS CITY RUN</small>
+                <h1 id="heading">JOIN THE RUN</h1>
+
+                <!-- REGISTER / LOGIN TABS -->
+                <div class="tabs" id="tabs">
+                    <button
+                        id="registerTab"
+                        type="button"
+                        class="active"
+                    >
+                        Create Account
+                    </button>
+
+                    <button
+                        id="loginTab"
+                        type="button"
+                    >
+                        Log In
+                    </button>
+                </div>
+
+                <!-- STATUS / ERROR MESSAGE -->
+                <div
+                    id="message"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                ></div>
+
+                <!-- REGISTER / LOGIN FORM -->
+                <form id="authForm" novalidate>
+
+                    <!-- USERNAME -->
+                    <div class="field" id="usernameField">
+                        <label for="username">
+                            Runner Username
+                        </label>
+
+                        <input
+                            id="username"
+                            name="username"
+                            type="text"
+                            autocomplete="username"
+                            minlength="3"
+                            maxlength="20"
+                            pattern="[A-Za-z0-9_]{3,20}"
+                            placeholder="seoul_runner"
+                            required
+                        >
+
+                        <span class="field-hint">
+                            3–20 characters: letters, numbers, underscores.
+                        </span>
+                    </div>
+
+                    <!-- EMAIL -->
+                    <div class="field" id="emailField">
+                        <label for="email">
+                            Email Address
+                        </label>
+
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            autocomplete="email"
+                            inputmode="email"
+                            placeholder="runner@example.com"
+                            required
+                        >
+                    </div>
+
+                    <!-- PASSWORD -->
+                    <div class="field" id="passwordField">
+                        <label for="password">
+                            Password
+                        </label>
+
+                        <div class="password-wrapper">
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                autocomplete="new-password"
+                                minlength="8"
+                                placeholder="At least 8 characters"
+                                required
+                            >
+
+                            <button
+                                class="password-toggle"
+                                type="button"
+                                data-target="password"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <svg viewBox="0 0 24 24"
+                                     aria-hidden="true">
+                                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CONFIRM PASSWORD (REGISTER ONLY) -->
+                    <div
+                        class="field"
+                        id="confirmPasswordField"
+                        hidden
+                    >
+                        <label for="confirmPassword">
+                            Confirm Password
+                        </label>
+
+                        <div class="password-wrapper">
+                            <input
+                                id="confirmPassword"
+                                name="confirmPassword"
+                                type="password"
+                                autocomplete="new-password"
+                                minlength="8"
+                                placeholder="Repeat your password"
+                            >
+
+                            <button
+                                class="password-toggle"
+                                type="button"
+                                data-target="confirmPassword"
+                                aria-label="Show confirm password"
+                                aria-pressed="false"
+                            >
+                                <svg viewBox="0 0 24 24"
+                                     aria-hidden="true">
+                                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <p
+                            id="confirmPasswordError"
+                            class="password-error"
+                            role="alert"
+                        ></p>
+                    </div>
+
+                    <button
+                        id="submitBtn"
+                        class="primary"
+                        type="submit"
+                    >
+                        CREATE ACCOUNT →
+                    </button>
+
+                </form>
+
+                <!-- SECONDARY AUTH ACTIONS -->
+                <div
+                    class="secondary-actions"
+                    id="secondaryActions"
+                >
+                    <button
+                        id="forgotBtn"
+                        class="link-btn"
+                        type="button"
+                    >
+                        Forgot password?
+                    </button>
+
+                    <button
+                        id="resendBtn"
+                        class="link-btn"
+                        type="button"
+                    >
+                        Resend verification email
+                    </button>
+                </div>
+
+                <!-- EMAIL VERIFICATION -->
+                <section
+                    id="verifySection"
+                    class="verify-section"
+                    aria-labelledby="verifyHeading"
+                    hidden
+                >
+                    <div class="mail-symbol"
+                         aria-hidden="true">✉</div>
+
+                    <h2 id="verifyHeading">
+                        CHECK YOUR EMAIL!
+                    </h2>
+
+                    <p>
+                        We sent a confirmation link to your email.
+                        Open it to activate your runner account,
+                        then log in.
+                    </p>
+
+                    <div
+                        id="verifyAddress"
+                        class="verify-address"
+                    ></div>
+
+                    <p class="verify-help">
+                        Nothing arrived? Check Inbox, Spam, and
+                        Promotions. You can request another email below.
+                    </p>
+
+                    <button
+                        id="verifyResendBtn"
+                        class="primary full"
+                        type="button"
+                    >
+                        RESEND VERIFICATION EMAIL
+                    </button>
+
+                    <p
+                        id="verifyCooldown"
+                        class="verify-cooldown"
+                        role="status"
+                    ></p>
+
+                    <button
+                        id="verifyChangeEmail"
+                        class="link-btn"
+                        type="button"
+                    >
+                        Wrong email? Change email address
+                    </button>
+
+                    <button
+                        id="verifyLoginBtn"
+                        class="link-btn"
+                        type="button"
+                    >
+                        Already confirmed? Log in
+                    </button>
+                </section>
+
+                <!-- COMPLETE PROFILE -->
+                <div id="profileSetup" hidden>
+
+                    <p>
+                        Your email is verified!
+                        Choose a unique username to unlock the game.
+                    </p>
+
+                    <form id="profileForm">
+
+                        <div class="field">
+                            <label for="profileName">
+                                Runner Username
+                            </label>
+
+                            <input
+                                id="profileName"
+                                name="profileName"
+                                type="text"
+                                minlength="3"
+                                maxlength="20"
+                                pattern="[A-Za-z0-9_]{3,20}"
+                                autocomplete="nickname"
+                                placeholder="seoul_runner"
+                                required
+                            >
+                        </div>
+
+                        <button class="primary" type="submit">
+                            SAVE PROFILE &amp; PLAY →
+                        </button>
+
+                    </form>
+                </div>
+
+                <!-- FORGOT PASSWORD -->
+                <section
+                    id="forgotSection"
+                    class="recovery-section"
+                    aria-labelledby="forgotHeading"
+                    hidden
+                >
+                    <div class="mail-symbol"
+                         aria-hidden="true">✉</div>
+
+                    <h2 id="forgotHeading">
+                        FORGOT PASSWORD?
+                    </h2>
+
+                    <p id="forgotIntro">
+                        Enter the email address you used to register.
+                        We will send you a secure password reset link.
+                    </p>
+
+                    <form id="forgotForm">
+
+                        <div class="field">
+                            <label for="forgotEmail">
+                                Email Address
+                            </label>
+
+                            <input
+                                id="forgotEmail"
+                                name="forgotEmail"
+                                type="email"
+                                autocomplete="email"
+                                inputmode="email"
+                                placeholder="runner@example.com"
+                                required
+                            >
+                        </div>
+
+                        <button
+                            id="forgotSubmit"
+                            class="primary full"
+                            type="submit"
+                        >
+                            SEND RESET LINK →
+                        </button>
+
+                    </form>
+
+                    <div id="forgotSent" hidden>
+                        <div
+                            id="forgotSentAddress"
+                            class="verify-address"
+                        ></div>
+
+                        <p>
+                            If the email belongs to an account,
+                            you will receive a password reset link.
+                            Check Inbox, Spam, or Promotions.
+                        </p>
+
+                        <button
+                            id="forgotTryAgain"
+                            class="link-btn"
+                            type="button"
+                        >
+                            Try another email
+                        </button>
+                    </div>
+
+                    <button
+                        id="forgotBack"
+                        class="link-btn"
+                        type="button"
+                    >
+                        ← BACK TO LOG IN
+                    </button>
+
+                </section>
+
+                <!-- RESET PASSWORD -->
+                <section id="resetSection" hidden>
+
+                    <p>
+                        Set a new password for your account.
+                    </p>
+
+                    <form id="resetForm">
+
+                        <!-- NEW PASSWORD -->
+                        <div class="field">
+                            <label for="newPassword">
+                                New Password
+                            </label>
+
+                            <div class="password-wrapper">
+                                <input
+                                    id="newPassword"
+                                    name="newPassword"
+                                    type="password"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    placeholder="At least 8 characters"
+                                    required
+                                >
+
+                                <button
+                                    class="password-toggle"
+                                    type="button"
+                                    data-target="newPassword"
+                                    aria-label="Show new password"
+                                    aria-pressed="false"
+                                >
+                                    <svg viewBox="0 0 24 24"
+                                         aria-hidden="true">
+                                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- CONFIRM NEW PASSWORD -->
+                        <div class="field">
+                            <label for="confirmNewPassword">
+                                Confirm New Password
+                            </label>
+
+                            <div class="password-wrapper">
+                                <input
+                                    id="confirmNewPassword"
+                                    name="confirmNewPassword"
+                                    type="password"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    placeholder="Repeat your new password"
+                                    required
+                                >
+
+                                <button
+                                    class="password-toggle"
+                                    type="button"
+                                    data-target="confirmNewPassword"
+                                    aria-label="Show confirm new password"
+                                    aria-pressed="false"
+                                >
+                                    <svg viewBox="0 0 24 24"
+                                         aria-hidden="true">
+                                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <p
+                                id="resetPasswordError"
+                                class="password-error"
+                                role="alert"
+                            ></p>
+                        </div>
+
+                        <button class="primary" type="submit">
+                            UPDATE PASSWORD →
+                        </button>
+
+                    </form>
+                </section>
+
+                <!-- FOOTER -->
+                <footer class="panel-foot">
+                    Fan-made, non-commercial CORTIS runner.
+                </footer>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- SHOW / HIDE PASSWORD -->
+    <script>
+        document.querySelectorAll(".password-toggle").forEach((button) => {
+            button.addEventListener("click", () => {
+                const input = document.getElementById(button.dataset.target);
+
+                if (!input) return;
+
+                const visible = input.type === "text";
+                input.type = visible ? "password" : "text";
+
+                button.setAttribute(
+                    "aria-pressed",
+                    String(!visible)
+                );
+
+                const label = button.getAttribute("aria-label");
+                button.setAttribute(
+                    "aria-label",
+                    label.replace(
+                        visible ? "Hide" : "Show",
+                        visible ? "Show" : "Hide"
+                    )
+                );
+            });
+        });
+    </script>
+
+</body>
+</html>
