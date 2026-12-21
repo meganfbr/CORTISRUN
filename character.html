@@ -1,35 +1,524 @@
-<!doctype html><html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Choose Your Runner — CORTIS CITY RUN</title>
-        <link rel="stylesheet" href="css/site.css">
-        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="js/supabase-config.js"></script><script src="js/supabase-client.js"></script>
-        <script src="js/character.js" defer></script></head><body><div class="shell"><header class="header">
-            <div class="heading"><a href="index.html" class="button small">← Back</a>
-                <h1>CHOOSE YOUR RUNNER</h1></div>
-                <span class="chip" id="counter">01 / 05</span>
-            </header>
-                <main class="content"><div class="hero-container">
-                    <section class="card"><small>ACTIVE RUNNER</small>
-                        <h2 class="display" id="selectedName">James</h2>
-                        <div class="preview">
-                            <img id="selectedImage" src="assets/characters/james/james_idle.png" alt="Selected runner James"></div>
-                            <div class="road" aria-hidden="true">
-                            </div>
-                        </section>
-                        <section>
-                            <h2>Lineup</h2>
-                            <p class="muted">Select any CORTIS member to hit the road. Every runner shares the same classic arcade physics.</p>
-                            <div id="members" class="member-grid">
-                            </div>
-                            <div id="message" role="status" class="notice" hidden>
-                            </div><button id="start" type="button" class="button primary" style="width:100%;margin-top:18px">▶ SELECT & RUN</button>
-                        </section>
-                        </div>
-                    </main>
-                    <p class="footer">5 RUNNERS · CITY → DESERT → NIGHT</p>
-                    </div>
-                        </body>
-                        </html>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+  <meta name="theme-color" content="#f7f4ec">
+
+  <title>
+    Choose Your Runner — CORTIS CITY RUN
+  </title>
+
+  <!-- Existing website stylesheet -->
+  <link rel="stylesheet" href="css/site.css">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <!-- Existing character selection logic -->
+  <script src="js/character.js" defer></script>
+
+  <style>
+    /* ======================================
+       CHARACTER SELECTION — PAGE ONLY
+    ====================================== */
+
+    .character-page {
+      --character-bg: #f7f4ec;
+      --character-paper: #fffdf8;
+      --character-ink: #202124;
+      --character-orange: #d66b3c;
+      --character-muted: #666665;
+    }
+
+    /* HEADER */
+
+    .character-page .character-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .character-page .character-heading {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .character-page .character-heading h1 {
+      font-family: "Outfit", sans-serif;
+      font-size: clamp(27px, 4vw, 54px);
+      font-weight: 900;
+      letter-spacing: -0.055em;
+      line-height: 1;
+      margin: 0;
+    }
+
+    .character-page #counter {
+      flex-shrink: 0;
+      font-weight: 800;
+    }
+
+    /* MAIN LAYOUT */
+
+    .character-page .character-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: center;
+      gap: 32px;
+      margin-top: 38px;
+    }
+
+    /* LEFT SHOWCASE */
+
+    .character-page .showcase-card {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      padding: 25px 25px 22px;
+      border-radius: 25px;
+      background: var(--character-paper);
+      isolation: isolate;
+    }
+
+    .character-page .showcase-heading {
+      position: relative;
+      z-index: 2;
+    }
+
+    .character-page .showcase-heading small {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 0.09em;
+      font-weight: 800;
+      color: var(--character-muted);
+    }
+
+    .character-page .showcase-heading h2 {
+      margin: 5px 0 16px;
+      font-family: "Outfit", sans-serif;
+      font-weight: 900;
+      font-size: clamp(35px, 5vw, 58px);
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+
+    /* SOFT SPOTLIGHT BACKGROUND */
+
+    .character-page .character-preview {
+      position: relative;
+      display: grid;
+      place-items: center;
+
+      width: 100%;
+      height: 500px;
+      min-height: 0;
+
+      overflow: hidden;
+      border-radius: 20px;
+
+      background:
+        radial-gradient(
+          circle at 50% 47%,
+          #ffead7 0%,
+          #f5dfd0 35%,
+          #efe9df 72%,
+          #ebe6dc 100%
+        );
+    }
+
+    /* Large circle behind the character */
+
+    .character-page .character-preview::before {
+      content: "";
+      position: absolute;
+
+      width: min(75%, 350px);
+      aspect-ratio: 1;
+
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+
+      border-radius: 50%;
+      background: rgba(255, 251, 242, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+
+      z-index: 0;
+    }
+
+    /* Decorative rings */
+
+    .character-page .character-preview::after {
+      content: "";
+      position: absolute;
+
+      width: 90%;
+      aspect-ratio: 1;
+
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+
+      border-radius: 50%;
+      border: 1px solid rgba(174, 109, 76, 0.16);
+
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* CHARACTER IMAGE */
+
+    /* CHARACTER IMAGE */
+
+    .character-page #selectedImage {
+    position: relative;
+    z-index: 2;
+
+    display: block;
+    box-sizing: border-box;
+
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+
+    min-width: 0;
+    min-height: 0;
+
+    object-fit: contain;
+    object-position: center bottom;
+
+    padding: 20px;
+
+    image-rendering: auto;
+    transform: none;
+
+    filter: drop-shadow(
+        0 15px 12px rgba(66, 45, 32, 0.12)
+    );
+
+    transition: opacity 0.18s ease;
+    }
+
+    /* ROAD DECORATION */
+
+    .character-page .showcase-road {
+      height: 32px;
+      margin-top: 12px;
+
+      position: relative;
+      overflow: hidden;
+
+      border-radius: 11px;
+
+      background: linear-gradient(
+        90deg,
+        #50526a,
+        #787080,
+        #565679
+      );
+    }
+
+    .character-page .showcase-road::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+
+      border-top: 3px dashed #f7f4ec;
+      opacity: 0.9;
+    }
+
+    /* RIGHT CONTENT */
+
+    .character-page .lineup-panel {
+      min-width: 0;
+      padding: 12px 0;
+    }
+
+    .character-page .lineup-panel h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin: 0 0 10px;
+    }
+
+    .character-page .lineup-panel .muted {
+      color: var(--character-muted);
+      font-size: 14px;
+      line-height: 1.7;
+      margin: 0 0 20px;
+    }
+
+    /* Existing JS creates member buttons */
+
+    .character-page #members {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .character-page #members button {
+      min-height: 78px;
+      transition:
+        transform 0.2s ease,
+        background 0.2s ease;
+    }
+
+    .character-page #members button:hover {
+      transform: translateY(-2px);
+    }
+
+    .character-page #members img {
+      flex-shrink: 0;
+      object-fit: contain;
+      image-rendering: auto;
+    }
+
+    /* SELECT BUTTON */
+
+    .character-page #start {
+      width: 100%;
+      min-height: 54px;
+      margin-top: 20px;
+
+      font-family: "Outfit", sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+
+      background: var(--character-orange);
+    }
+
+    .character-page #start:hover {
+      filter: brightness(0.97);
+    }
+
+    .character-page .character-footer {
+      text-align: center;
+      margin-top: 45px;
+      color: var(--character-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ======================================
+       RESPONSIVE
+    ====================================== */
+
+    @media (max-width: 900px) {
+      .character-page .character-layout {
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      .character-page .character-preview {
+        height: 420px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .character-page .character-header {
+        align-items: flex-start;
+      }
+
+      .character-page .character-heading {
+        gap: 10px;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .character-page .character-heading h1 {
+        font-size: 32px;
+      }
+
+      .character-page .character-layout {
+        margin-top: 22px;
+      }
+
+      .character-page .showcase-card {
+        padding: 17px;
+      }
+
+      .character-page .character-preview {
+        height: 340px;
+      }
+
+      .character-page #selectedImage {
+        padding: 12px 10px 0;
+      }
+
+      .character-page .lineup-panel {
+        padding: 0;
+      }
+
+      .character-page #members {
+        gap: 9px;
+      }
+
+      .character-page #members button {
+        min-height: 72px;
+      }
+    }
+
+    /* CHARACTER LOADING STATE */
+    .character-page.is-loading .showcase-card,
+    .character-page.is-loading #members,
+    .character-page.is-loading #counter {
+    visibility: hidden;
+    }
+
+    .character-page.is-loading #start {
+    pointer-events: none;
+    opacity: 0.5;
+    }
+
+    .character-page.is-loading .character-layout {
+    position: relative;
+    }
+
+    .character-page.is-loading .character-layout::before {
+    content: "Loading runners...";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    font-family: "Outfit", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #666665;
+    pointer-events: none;
+    }
+  </style>
+</head>
+
+<body class="character-page is-loading">
+
+  <div class="shell">
+
+    <!-- HEADER -->
+    <header class="header character-header">
+
+      <div class="heading character-heading">
+        <a
+          href="index.html"
+          class="button small"
+        >
+          ← Back
+        </a>
+
+        <h1>CHOOSE YOUR RUNNER</h1>
+      </div>
+
+      <span class="chip" id="counter">
+        01 / 05
+      </span>
+
+    </header>
+
+    <!-- MAIN -->
+    <main class="content">
+
+      <div class="hero-container character-layout">
+
+        <!-- LEFT: CHARACTER SHOWCASE -->
+        <section
+          class="card showcase-card"
+          aria-label="Selected runner preview"
+        >
+
+          <div class="showcase-heading">
+            <small>ACTIVE RUNNER</small>
+
+            <h2
+              class="display"
+              id="selectedName"
+            >
+              James
+            </h2>
+          </div>
+
+          <!-- SOFT SPOTLIGHT -->
+          <div class="preview character-preview">
+
+            <img
+            id="selectedImage"
+            alt="Selected runner"
+            >
+
+          </div>
+
+        </section>
+
+        <!-- RIGHT: LINEUP -->
+        <section
+          class="lineup-panel"
+          aria-labelledby="lineupTitle"
+        >
+
+          <h2 id="lineupTitle">
+            Lineup
+          </h2>
+
+          <p class="muted">
+            Select any CORTIS member to hit the road.
+            Every runner shares the same classic
+            arcade physics.
+          </p>
+
+          <!-- Dynamically populated by character.js -->
+          <div
+            id="members"
+            class="member-grid"
+          ></div>
+
+          <!-- FEEDBACK -->
+          <div
+            id="message"
+            role="status"
+            class="notice"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <!-- START -->
+          <button
+            id="start"
+            type="button"
+            class="button primary"
+          >
+            ▶ SELECT &amp; RUN
+          </button>
+
+        </section>
+
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <p class="footer character-footer">
+      5 RUNNERS · CITY → DESERT → NIGHT
+    </p>
+
+  </div>
+</body>
+</html>
