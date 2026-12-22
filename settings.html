@@ -1,0 +1,859 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f2ea">
+
+  <title>Account Settings — CORTIS CITY RUN</title>
+
+  <link rel="stylesheet" href="css/home.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/settings.js" defer></script>
+
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+
+    .settings-page {
+      min-height: 100vh;
+      background: #f6f2ea;
+      color: #202124;
+    }
+
+    .settings-page main {
+      display: block;
+      flex: none;
+    }
+
+    .settings-shell {
+      max-width: 1040px;
+      margin: auto;
+      padding: 35px 24px 90px;
+    }
+
+    .settings-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding-bottom: 25px;
+      border-bottom: 2px solid #ded7cc;
+    }
+
+    .settings-top small {
+      color: #77716c;
+      font: 800 11px monospace;
+      letter-spacing: .07em;
+    }
+
+    .settings-top h1 {
+      margin: 8px 0 0;
+      font-size: clamp(30px, 4.5vw, 51px);
+      letter-spacing: -.065em;
+      line-height: 1;
+      font-weight: 900;
+    }
+
+    .back-home {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      border: 2px solid #202124;
+      border-radius: 11px;
+      background: #fffdf8;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .settings-description {
+      color: #77716c;
+      font-size: 14px;
+      line-height: 1.7;
+      margin: 24px 0;
+    }
+
+    .settings-layout {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .settings-card {
+      min-width: 0;
+      padding: 24px;
+      background: #fffdf8;
+      border: 2px solid #202124;
+      border-radius: 20px;
+    }
+
+    .profile-summary {
+      text-align: center;
+      position: sticky;
+      top: 20px;
+    }
+
+    .profile-summary > small {
+      color: #77716c;
+      font: 800 11px monospace;
+      letter-spacing: .07em;
+    }
+
+    .settings-avatar {
+      width: 112px;
+      height: 112px;
+      margin: 24px auto 17px;
+      display: grid;
+      place-items: center;
+      border: 3px solid #202124;
+      border-radius: 50%;
+      background: #ecd5c4;
+      color: #98735f;
+      font-size: 40px;
+      font-weight: 900;
+      overflow: hidden;
+    }
+
+    .settings-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-summary h2 {
+      font-size: 25px;
+      letter-spacing: -.045em;
+      overflow-wrap: anywhere;
+      margin: 5px 0 8px;
+    }
+
+    .profile-summary .profile-email {
+      font-size: 13px;
+      color: #77716c;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+
+    .verified-pill {
+      display: inline-block;
+      padding: 8px 12px;
+      margin: 19px auto 23px;
+      border-radius: 30px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #45653e;
+      background: #edf1e7;
+    }
+
+    .orange-button,
+    .outline-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #202124;
+      border-radius: 11px;
+      padding: 12px 17px;
+      min-height: 46px;
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .orange-button {
+      background: #dc7040;
+      color: #202124;
+    }
+
+    .orange-button:hover {
+      background: #ed865a;
+    }
+
+    .outline-button {
+      background: #fff;
+      color: #202124;
+    }
+
+    .outline-button:hover {
+      background: #f5e7dc;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .profile-edit {
+      width: 100%;
+    }
+
+    .settings-content {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .setting-section {
+      background: #fffdf8;
+      border: 2px solid #202124;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .setting-toggle {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      color: #202124;
+    }
+
+    .setting-toggle:hover,
+    .setting-toggle[aria-expanded="true"] {
+      background: #faf0e8;
+    }
+
+    .section-icon {
+      width: 45px;
+      height: 45px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: #f1dfd2;
+      border-radius: 12px;
+      font-size: 21px;
+    }
+
+    .setting-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .setting-text strong {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .setting-text small {
+      color: #77716c;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .setting-chevron {
+      font-size: 22px;
+      font-weight: 800;
+      transition: transform .2s ease;
+    }
+
+    .setting-toggle[aria-expanded="true"]
+    .setting-chevron {
+      transform: rotate(180deg);
+    }
+
+    .setting-panel {
+      padding: 0 21px 22px;
+      border-top: 1px solid #eee0d5;
+    }
+
+    .panel-description {
+      margin: 18px 0;
+      color: #746f69;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .settings-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .form-field label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .form-field input {
+      display: block;
+      width: 100%;
+      min-height: 47px;
+      border: 2px solid #202124;
+      border-radius: 10px;
+      background: white;
+      padding: 12px;
+      color: #202124;
+      font: 500 14px 'DM Sans', sans-serif;
+    }
+
+    .form-field input[readonly] {
+      background: #f1ede7;
+      color: #746f69;
+    }
+
+    .field-help {
+      margin: 6px 0 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #77716c;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .settings-message {
+      margin: 0;
+      padding: 12px 14px;
+      background: #f6e8dc;
+      border: 1px solid #d3b39c;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .settings-message[data-kind="success"] {
+      color: #34532d;
+      border-color: #b4c5a7;
+      background: #eef3e8;
+    }
+
+    .settings-message[data-kind="error"] {
+      color: #9d3530;
+      border-color: #e1aaa0;
+      background: #fff0ed;
+    }
+
+    .verification-box {
+      padding: 15px;
+      background: #fff4e7;
+      border: 1px solid #e2bf9b;
+      border-radius: 12px;
+    }
+
+    .verification-box strong {
+      font-size: 13px;
+    }
+
+    .verification-box p {
+      font-size: 12px;
+      color: #6e6258;
+      line-height: 1.6;
+    }
+
+    .verification-box .form-field {
+      margin: 12px 0;
+    }
+
+    .sign-out-section {
+      border-color: #c99489;
+    }
+
+    .logout-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px;
+    }
+
+    .logout-panel strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .logout-panel p {
+      font-size: 12px;
+      color: #77716c;
+      margin: 0;
+    }
+
+    .logout-panel .outline-button {
+      color: #a74336;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 850px) {
+      .settings-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-summary {
+        position: static;
+      }
+
+      .settings-shell {
+        padding: 25px 18px 65px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .settings-top {
+        align-items: flex-start;
+        flex-direction: column-reverse;
+      }
+
+      .settings-card {
+        padding: 20px;
+      }
+
+      .setting-toggle {
+        padding: 15px;
+      }
+
+      .setting-panel {
+        padding: 0 15px 18px;
+      }
+
+      .section-icon {
+        width: 40px;
+        height: 40px;
+      }
+
+      .logout-panel {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .form-actions > button,
+      .logout-panel > button {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .setting-chevron {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body class="settings-page">
+
+  <main class="settings-shell">
+
+    <!-- PAGE HEADER -->
+    <header class="settings-top">
+      <div>
+        <small>CORTIS // YOUR ACCOUNT</small>
+        <h1>ACCOUNT SETTINGS</h1>
+      </div>
+
+      <a href="index.html" class="back-home">
+        ← BACK TO HOME
+      </a>
+    </header>
+
+    <p class="settings-description">
+      Personalize your runner account and
+      manage your login details.
+    </p>
+
+    <div class="settings-layout">
+
+      <!-- LEFT: ACCOUNT SUMMARY -->
+      <aside class="settings-card profile-summary">
+
+        <small>YOUR RUNNER ACCOUNT</small>
+
+        <div class="settings-avatar">
+          <span id="settingsAvatarInitial">?</span>
+          <img
+            id="settingsAvatar"
+            alt="Profile photo"
+            hidden
+          >
+        </div>
+
+        <h2 id="settingsUsername">
+          Loading...
+        </h2>
+
+        <p class="profile-email" id="settingsEmail">
+        </p>
+
+        <span class="verified-pill">
+          ✓ VERIFIED RUNNER
+        </span>
+
+        <a
+          href="profile.html"
+          class="orange-button profile-edit"
+        >
+          ✎ EDIT PROFILE
+        </a>
+      </aside>
+
+      <!-- RIGHT: SETTINGS SECTIONS -->
+      <div class="settings-content">
+
+        <!-- EDIT PROFILE -->
+        <section class="setting-section">
+
+          <button
+            type="button"
+            class="setting-toggle"
+            data-section="profilePanel"
+            aria-controls="profilePanel"
+            aria-expanded="false"
+          >
+            <span class="section-icon">♙</span>
+            <span class="setting-text">
+              <strong>Edit Profile</strong>
+              <small>Username and profile photo</small>
+            </span>
+            <span class="setting-chevron">⌄</span>
+          </button>
+
+          <div
+            class="setting-panel"
+            id="profilePanel"
+            hidden
+          >
+            <p class="panel-description">
+              Update your username, profile photo,
+              and favorite CORTIS runner from
+              your existing Runner Profile page.
+            </p>
+
+            <a
+              href="profile.html"
+              class="orange-button"
+            >
+              GO TO MY PROFILE →
+            </a>
+          </div>
+        </section>
+
+        <!-- CHANGE EMAIL -->
+        <section class="setting-section">
+
+          <button
+            type="button"
+            class="setting-toggle"
+            data-section="emailPanel"
+            aria-controls="emailPanel"
+            aria-expanded="false"
+          >
+            <span class="section-icon">✉</span>
+            <span class="setting-text">
+              <strong>Change Email</strong>
+              <small>Update your login email</small>
+            </span>
+            <span class="setting-chevron">⌄</span>
+          </button>
+
+          <div
+            class="setting-panel"
+            id="emailPanel"
+            hidden
+          >
+            <p class="panel-description">
+              Enter your new email address.
+              We will send confirmation instructions
+              based on your account security settings.
+            </p>
+
+            <form id="emailForm" class="settings-form">
+
+              <div class="form-field">
+                <label for="currentEmail">
+                  Current Email
+                </label>
+                <input
+                  id="currentEmail"
+                  type="email"
+                  readonly
+                >
+              </div>
+
+              <div class="form-field">
+                <label for="newEmail">
+                  New Email Address
+                </label>
+                <input
+                  id="newEmail"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="newemail@example.com"
+                  required
+                >
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  class="orange-button"
+                  id="saveEmail"
+                >
+                  REQUEST EMAIL CHANGE
+                </button>
+              </div>
+
+              <p
+                id="emailMessage"
+                class="settings-message"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></p>
+
+            </form>
+          </div>
+        </section>
+
+        <!-- CHANGE PASSWORD -->
+        <section class="setting-section">
+
+          <button
+            type="button"
+            class="setting-toggle"
+            data-section="passwordPanel"
+            aria-controls="passwordPanel"
+            aria-expanded="false"
+          >
+            <span class="section-icon">🔒</span>
+            <span class="setting-text">
+              <strong>Change Password</strong>
+              <small>Manage account security</small>
+            </span>
+            <span class="setting-chevron">⌄</span>
+          </button>
+
+          <div
+            class="setting-panel"
+            id="passwordPanel"
+            hidden
+          >
+
+            <p class="panel-description">
+              Choose a strong password.
+              Additional email verification
+              is only needed if required by Supabase.
+            </p>
+
+            <form id="passwordForm" class="settings-form">
+
+              
+<!-- CURRENT PASSWORD -->
+<div class="form-field">
+  <label for="currentPassword">
+    Current Password
+  </label>
+
+  <div class="password-input-wrap">
+    <input
+      type="password"
+      id="currentPassword"
+      autocomplete="current-password"
+      required
+    >
+
+    <button
+      type="button"
+      class="password-toggle"
+      data-password-toggle="currentPassword"
+      aria-label="Show current password"
+      aria-pressed="false"
+      title="Show password"
+    >
+      <span aria-hidden="true">👁</span>
+    </button>
+  </div>
+</div>
+
+<!-- NEW PASSWORD -->
+<div class="form-field">
+  <label for="newPassword">
+    New Password
+  </label>
+
+  <div class="password-input-wrap">
+    <input
+      type="password"
+      id="newPassword"
+      autocomplete="new-password"
+      minlength="8"
+      required
+    >
+
+    <button
+      type="button"
+      class="password-toggle"
+      data-password-toggle="newPassword"
+      aria-label="Show new password"
+      aria-pressed="false"
+      title="Show password"
+    >
+      <span aria-hidden="true">👁</span>
+    </button>
+  </div>
+</div>
+
+<!-- CONFIRM PASSWORD -->
+<div class="form-field">
+  <label for="confirmPassword">
+    Confirm New Password
+  </label>
+
+  <div class="password-input-wrap">
+    <input
+      type="password"
+      id="confirmPassword"
+      autocomplete="new-password"
+      minlength="8"
+      required
+    >
+
+    <button
+      type="button"
+      class="password-toggle"
+      data-password-toggle="confirmPassword"
+      aria-label="Show password confirmation"
+      aria-pressed="false"
+      title="Show password"
+    >
+      <span aria-hidden="true">👁</span>
+    </button>
+  </div>
+
+  <p class="field-help">
+    Minimum 8 characters. Use a unique password.
+  </p>
+</div>
+
+
+              <!-- CONDITIONAL VERIFICATION -->
+              <div
+                id="verificationBox"
+                class="verification-box"
+                hidden
+              >
+
+                <strong>
+                  Additional Verification
+                </strong>
+
+                <p>
+                  Supabase may require a code
+                  sent to your account email.
+                  Request it only when needed.
+                </p>
+
+                <div class="form-field">
+                  <label for="reauthNonce">
+                    Email Verification Code
+                  </label>
+                  <input
+                    id="reauthNonce"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    placeholder="Enter your code"
+                  >
+                </div>
+
+                <button
+                  type="button"
+                  class="outline-button"
+                  id="sendReauth"
+                >
+                  SEND VERIFICATION CODE
+                </button>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  id="savePassword"
+                  type="submit"
+                  class="orange-button"
+                >
+                  UPDATE PASSWORD
+                </button>
+
+                <button
+                  id="showVerification"
+                  type="button"
+                  class="outline-button"
+                >
+                  Need a verification code?
+                </button>
+              </div>
+
+              <p
+                id="passwordMessage"
+                class="settings-message"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></p>
+
+            </form>
+          </div>
+        </section>
+
+        <!-- LOGOUT -->
+        <section class="setting-section sign-out-section">
+
+          <div class="logout-panel">
+
+            <div>
+              <strong>Sign Out</strong>
+              <p>
+                Log out from this device.
+                Your game data will stay saved.
+              </p>
+            </div>
+
+            <button
+              id="settingsLogout"
+              type="button"
+              class="outline-button"
+            >
+              LOGOUT
+            </button>
+
+          </div>
+
+          <p
+            id="logoutMessage"
+            class="settings-message"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+
+        </section>
+
+      </div>
+    </div>
+
+  </main>
+</body>
+</html>

@@ -1,0 +1,461 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#f6f2ea">
+
+  <title>Email Confirmation — CORTIS CITY RUN</title>
+
+  <link rel="stylesheet" href="css/home.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    .confirmation-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #f6f2ea;
+      color: #202124;
+    }
+
+    .confirmation-header {
+      padding: 22px clamp(20px, 4vw, 56px);
+      border-bottom: 2px solid #20212420;
+    }
+
+    .confirmation-header a {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 900;
+    }
+
+    .confirmation-mark {
+      background: #202124;
+      color: white;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font: 800 13px monospace;
+    }
+
+    .confirmation-main {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 35px 20px;
+    }
+
+    .confirmation-card {
+      width: min(100%, 530px);
+      background: #fffdf8;
+      border: 2px solid #202124;
+      border-radius: 24px;
+      padding: clamp(24px, 5vw, 42px);
+      box-shadow: 8px 9px 0 #20212417;
+      text-align: center;
+    }
+
+    .confirmation-icon {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #f5dfd0;
+      border: 2px solid #202124;
+      margin: 0 auto 25px;
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+    }
+
+    .confirmation-icon[data-status="success"] {
+      background: #e3eddb;
+      color: #3f673c;
+    }
+
+    .confirmation-icon[data-status="error"] {
+      background: #ffdfd8;
+      color: #a13f32;
+    }
+
+    .confirmation-kicker {
+      font: 800 12px monospace;
+      letter-spacing: .08em;
+      color: #b46641;
+      margin-bottom: 10px;
+    }
+
+    .confirmation-title {
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.1;
+      letter-spacing: -.06em;
+      font-weight: 900;
+      margin: 0 0 16px;
+    }
+
+    .confirmation-description {
+      color: #6b655f;
+      font-size: 14px;
+      line-height: 1.8;
+      margin: 0 0 24px;
+    }
+
+    .confirmation-details {
+      text-align: left;
+      border-radius: 13px;
+      background: #f6f0e8;
+      padding: 15px;
+      margin-bottom: 22px;
+      line-height: 1.65;
+    }
+
+    .confirmation-details small {
+      display: block;
+      color: #77716c;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .confirmation-details strong {
+      display: block;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .confirmation-details p {
+      font-size: 12px;
+      color: #6c665f;
+      margin: 8px 0 0;
+    }
+
+    .confirmation-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .confirmation-button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 48px;
+      padding: 12px 17px;
+      border: 2px solid #202124;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 900;
+      text-decoration: none;
+      color: #202124;
+    }
+
+    .confirmation-button.primary {
+      background: #dc7040;
+    }
+
+    .confirmation-button.secondary {
+      background: #fffdf8;
+    }
+
+    .confirmation-button:hover {
+      background: #f3d3bb;
+    }
+
+    .confirmation-footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: #77716c;
+    }
+
+    @media (max-width: 480px) {
+      .confirmation-actions {
+        flex-direction: column;
+      }
+
+      .confirmation-button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body class="confirmation-page">
+
+  <header class="confirmation-header">
+    <a href="index.html">
+      <span class="confirmation-mark">
+        CORTIS // 01
+      </span>
+      <span>CITY RUN</span>
+    </a>
+  </header>
+
+  <main class="confirmation-main">
+
+    <section
+      class="confirmation-card"
+      aria-labelledby="resultTitle"
+    >
+
+      <div
+        id="resultIcon"
+        class="confirmation-icon"
+        data-status="loading"
+        aria-hidden="true"
+      >
+        ✉
+      </div>
+
+      <div class="confirmation-kicker">
+        CORTIS CITY RUN
+      </div>
+
+      <h1
+        id="resultTitle"
+        class="confirmation-title"
+      >
+        CHECKING EMAIL
+      </h1>
+
+      <p
+        id="resultDescription"
+        class="confirmation-description"
+        role="status"
+        aria-live="polite"
+      >
+        Checking the confirmation result.
+      </p>
+
+      <div
+        id="accountDetails"
+        class="confirmation-details"
+        hidden
+      >
+        <small>CURRENT ACCOUNT EMAIL</small>
+
+        <strong id="confirmedEmail">—</strong>
+
+        <p id="pendingNote"></p>
+      </div>
+
+      <div class="confirmation-actions">
+
+        <a
+          href="auth.html"
+          class="confirmation-button primary"
+        >
+          GO TO LOGIN →
+        </a>
+
+        <a
+          href="settings.html"
+          class="confirmation-button secondary"
+        >
+          ACCOUNT SETTINGS
+        </a>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="confirmation-footer">
+    Fan-made CORTIS CITY RUN
+  </footer>
+
+  <script>
+    (async () => {
+      "use strict";
+
+      const sb = window.CORTIS_AUTH;
+      const $ = id => document.getElementById(id);
+
+      const icon = $("resultIcon");
+      const title = $("resultTitle");
+      const description = $("resultDescription");
+
+      const details = $("accountDetails");
+      const confirmedEmail = $("confirmedEmail");
+      const pendingNote = $("pendingNote");
+
+      function setResult(status, heading, message) {
+        icon.dataset.status = status;
+
+        icon.textContent =
+          status === "success" ? "✓" :
+          status === "error" ? "!" : "✉";
+
+        title.textContent = heading;
+        description.textContent = message;
+      }
+
+      function showAccount(user) {
+        details.hidden = false;
+
+        confirmedEmail.textContent =
+          user.email || "Unknown";
+
+        if (user.new_email) {
+          pendingNote.textContent =
+            "Pending new email: " + user.new_email +
+            ". Additional confirmation may be needed.";
+        } else {
+          pendingNote.textContent =
+            "This is the currently registered email " +
+            "for your signed-in account.";
+        }
+      }
+
+      function cleanUrl() {
+        // Remove confirmation parameters from the
+        // address bar after processing.
+        history.replaceState(
+          {},
+          document.title,
+          location.pathname
+        );
+      }
+
+      if (!sb) {
+        setResult(
+          "error",
+          "UNABLE TO CHECK",
+          "Supabase is unavailable. Please open " +
+          "the website again and try signing in."
+        );
+        return;
+      }
+
+      const query = new URLSearchParams(
+        location.search
+      );
+
+      const fragment = new URLSearchParams(
+        location.hash.replace(/^#/, "")
+      );
+
+      const authError =
+        query.get("error_description") ||
+        fragment.get("error_description") ||
+        query.get("error") ||
+        fragment.get("error");
+
+      if (authError) {
+        cleanUrl();
+
+        setResult(
+          "error",
+          "CONFIRMATION FAILED",
+          authError
+        );
+
+        return;
+      }
+
+      try {
+        // Handle a PKCE code if this auth flow
+        // explicitly returns one.
+        const code = query.get("code");
+
+        if (code) {
+          const { error } =
+            await sb.auth.exchangeCodeForSession(code);
+
+          if (error) throw error;
+        }
+
+        // Support a custom email template that
+        // redirects directly with a token_hash.
+        // The standard Supabase ConfirmationURL
+        // normally verifies the token first.
+        const tokenHash = query.get("token_hash");
+        const type = query.get("type");
+
+        if (tokenHash && type === "email_change") {
+          const { error } = await sb.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: "email_change"
+          });
+
+          if (error) throw error;
+        }
+
+        const {
+          data: { user },
+          error
+        } = await sb.auth.getUser();
+
+        if (error || !user) {
+          setResult(
+            "pending",
+            "CHECK YOUR EMAIL",
+            "The confirmation link returned to " +
+            "CORTIS CITY RUN, but we cannot verify " +
+            "your account status in this browser. " +
+            "Please finish any confirmation emails " +
+            "and sign in to check your account."
+          );
+
+          cleanUrl();
+          return;
+        }
+
+        showAccount(user);
+
+        if (user.new_email) {
+          setResult(
+            "pending",
+            "ALMOST THERE!",
+            "Your email change is still pending. " +
+            "Check the inboxes of your old and new " +
+            "email addresses for any remaining " +
+            "confirmation steps."
+          );
+        } else {
+          setResult(
+            "success",
+            "ACCOUNT STATUS",
+            "Here is the email currently registered " +
+            "to your account. If it matches your " +
+            "requested new email, the change has " +
+            "completed. Otherwise check the " +
+            "remaining confirmation emails."
+          );
+        }
+
+        cleanUrl();
+
+      } catch (error) {
+        console.error(
+          "[CORTIS EMAIL CONFIRMATION]",
+          error
+        );
+
+        setResult(
+          "error",
+          "UNABLE TO CONFIRM",
+          error.message ||
+          "Please request another confirmation email."
+        );
+
+        cleanUrl();
+      }
+    })();
+  </script>
+
+</body>
+</html>

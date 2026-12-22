@@ -1,1 +1,615 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Runner Profile — CORTIS CITY RUN</title><link rel="stylesheet" href="css/site.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-config.js"></script><script src="js/supabase-client.js"></script><script src="js/profile.js" defer></script></head><body><div class="shell"><header class="header"><div class="heading"><a class="button small" href="index.html">← Back</a><h1>MY RUNNER PROFILE</h1></div><button id="logout" type="button" class="button small">↪ Logout</button></header><main class="content hero-container" style="grid-template-columns:1fr 1.25fr"><section class="card center"><small>YOUR RUNNER ACCOUNT</small><div class="preview" style="height:255px;margin:18px 0"><img id="avatar" src="assets/characters/james/james_idle.png" alt="Favorite runner"></div><h2 id="username">Loading...</h2><p class="muted" id="email"></p><button id="edit" class="button small">✎ Edit Username</button><form id="editForm" hidden><div class="form-field"><label for="newUsername">New Username</label><input id="newUsername" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required></div><button class="button primary small" type="submit">SAVE</button></form></section><section class="grid two"><div class="card stat"><div class="label">PERSONAL BEST SCORE</div><div class="value" id="best">—</div><p class="muted">Only server-validated scores</p></div><div class="card stat"><div class="label">TOTAL RUNS</div><div class="value" id="runs">—</div><p class="muted">Verified history only</p></div><div class="card stat"><div class="label">COINS COLLECTED</div><div class="value" id="coins">—</div><p class="muted">Verified history only</p></div><div class="card stat"><div class="label">FAVORITE CHARACTER</div><div class="value" id="favorite">—</div><p class="muted">Your selected runner</p></div><div style="grid-column:1/-1" class="pillnav"><a href="character.html" class="button primary">▶ PLAY NOW</a><a href="leaderboard.html" class="button">▥ Hall of Fame</a></div><p id="message" class="notice" style="grid-column:1/-1" hidden></p></section></main></div></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>My Runner Profile — CORTIS CITY RUN</title>
+
+  <link rel="stylesheet" href="css/site.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/profile.js" defer></script>
+
+  <style>
+    .profile-page {
+      --ink: #202124;
+      --orange: #d66b3c;
+      --muted: #666665;
+      --soft: #f3e9df;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .profile-layout {
+      display: grid !important;
+      grid-template-columns: 1fr 1.25fr !important;
+      align-items: start !important;
+      gap: 30px !important;
+    }
+
+    .profile-account {
+      padding: 28px 26px !important;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .profile-account > small {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    /* PROFILE PHOTO */
+
+    .avatar-area {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      margin: 25px auto 18px;
+    }
+
+    .avatar-circle {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 35% 30%,
+        #fff9f1,
+        #f1d7c9
+      );
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-placeholder {
+      font-family: Arial, sans-serif;
+      font-size: 67px;
+      font-weight: 900;
+      color: #a87762;
+    }
+
+    .avatar-edit {
+      position: absolute;
+      right: -6px;
+      bottom: 2px;
+      width: 44px;
+      height: 44px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: var(--orange);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .avatar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .avatar-actions button {
+      padding: 10px 15px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #removeAvatar {
+      color: #a92f2f;
+    }
+
+    .avatar-help {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 8px 0;
+    }
+
+    #avatarStatus {
+      min-height: 19px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 8px 0;
+    }
+
+    /* ACCOUNT DETAILS */
+
+    .profile-account h2 {
+      margin: 20px 0 6px;
+      font-size: 32px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .account-email {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .verified-label {
+      display: inline-block;
+      background: #edf1e6;
+      color: #48643b;
+      border-radius: 20px;
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* EDIT MODE */
+
+    .profile-editor {
+      margin-top: 22px;
+      text-align: left;
+    }
+
+    .profile-editor label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .profile-editor input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 13px;
+      border: 2px solid var(--ink);
+      border-radius: 11px;
+      background: #fff;
+      font: inherit;
+    }
+
+    .profile-editor p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* MAIN ACTION BUTTONS */
+
+    .profile-edit-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 23px;
+    }
+
+    .profile-edit-actions button {
+      flex: 1;
+      min-height: 48px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .profile-edit-actions .save {
+      background: var(--orange);
+    }
+
+    .profile-edit-actions .cancel {
+      background: #fff;
+    }
+
+    #edit {
+      margin-top: 18px;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    /* FAVORITE CHARACTER */
+
+    .favorite-preview {
+      margin-top: 26px;
+      padding: 17px;
+      border-radius: 16px;
+      background: var(--soft);
+      text-align: center;
+    }
+
+    .favorite-preview small {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: .07em;
+    }
+
+    .favorite-preview img {
+      display: block;
+      width: 125px;
+      height: 135px;
+      margin: auto;
+      object-fit: contain;
+    }
+
+    .favorite-preview strong {
+      display: block;
+      margin-top: 7px;
+      font-size: 17px;
+    }
+
+    /* STATISTICS */
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-content: start;
+    }
+
+    .profile-stats .stat {
+      min-height: 170px;
+      padding: 24px;
+      text-align: left;
+    }
+
+    .profile-stats .label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .05em;
+    }
+
+    .profile-stats .value {
+      margin: 15px 0;
+      font-size: clamp(24px, 3vw, 35px);
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-stats .stat p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .profile-actions,
+    #message {
+      grid-column: 1 / -1;
+    }
+
+    .profile-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    #message {
+      padding: 14px;
+      border-radius: 12px;
+      background: #f5e5d9;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .profile-layout {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .profile-account {
+        padding: 23px 17px !important;
+      }
+
+      .profile-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-stats .stat {
+        min-height: 140px;
+      }
+
+      .profile-edit-actions {
+        flex-direction: column;
+      }
+
+      .profile-actions .button {
+        flex: 1;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+
+<body class="profile-page">
+
+  <div class="shell">
+
+    <!-- HEADER -->
+    <header class="header">
+
+      <div class="heading">
+        <a class="button small" href="index.html">
+          ← Back
+        </a>
+
+        <h1>MY RUNNER PROFILE</h1>
+      </div>
+
+      <button
+        id="logout"
+        type="button"
+        class="button small"
+      >
+        ↪ Logout
+      </button>
+
+    </header>
+
+    <main class="content profile-layout">
+
+      <!-- LEFT: USER ACCOUNT -->
+      <section class="card profile-account">
+
+        <small>YOUR RUNNER ACCOUNT</small>
+
+        <!-- AVATAR -->
+        <div class="avatar-area">
+
+          <div class="avatar-circle">
+
+            <span
+              id="avatarPlaceholder"
+              class="avatar-placeholder"
+              aria-hidden="true"
+            >
+              ?
+            </span>
+
+            <img
+              id="profileAvatar"
+              alt="Your profile photo"
+              hidden
+            >
+
+          </div>
+
+          <button
+            id="avatarEditShortcut"
+            class="avatar-edit"
+            type="button"
+            title="Edit profile photo"
+            aria-label="Edit profile photo"
+            hidden
+          >
+            ✎
+          </button>
+
+        </div>
+
+        <input
+          id="avatarInput"
+          type="file"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+          hidden
+        >
+
+        <div
+          id="avatarActions"
+          class="avatar-actions"
+          hidden
+        >
+          <button
+            id="changeAvatar"
+            type="button"
+          >
+            Change Photo
+          </button>
+
+          <button
+            id="removeAvatar"
+            type="button"
+            hidden
+          >
+            Remove Photo
+          </button>
+        </div>
+
+        <p class="avatar-help">
+          JPG, PNG or WebP · Max 2 MB
+        </p>
+
+        <p
+          id="avatarStatus"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <!-- USERNAME DISPLAY -->
+        <h2 id="username">Loading...</h2>
+
+        <p class="account-email" id="email"></p>
+
+        <span class="verified-label">
+          ✓ VERIFIED RUNNER
+        </span>
+
+        <!-- VIEW MODE -->
+        <div id="viewActions">
+          <button
+            id="edit"
+            type="button"
+            class="button small"
+          >
+            ✎ EDIT PROFILE
+          </button>
+        </div>
+
+        <!-- EDIT MODE -->
+        <form id="editForm" class="profile-editor" hidden>
+
+          <label for="newUsername">
+            Username
+          </label>
+
+          <input
+            id="newUsername"
+            type="text"
+            minlength="3"
+            maxlength="20"
+            pattern="[A-Za-z0-9_]{3,20}"
+            autocomplete="off"
+            required
+          >
+
+          <p>
+            3–20 characters: letters, numbers and underscores.
+          </p>
+
+        </form>
+
+        <!-- SAVE / CANCEL OUTSIDE FORM -->
+        <div
+          id="editActions"
+          class="profile-edit-actions"
+          hidden
+        >
+
+          <button
+            id="cancelProfile"
+            class="cancel"
+            type="button"
+          >
+            CANCEL
+          </button>
+
+          <button
+            id="saveProfile"
+            class="save"
+            type="submit"
+            form="editForm"
+          >
+            ✓ SAVE CHANGES
+          </button>
+
+        </div>
+
+        <!-- FAVORITE RUNNER -->
+        <div class="favorite-preview">
+
+          <small>YOUR FAVORITE RUNNER</small>
+
+          <img
+            id="avatar"
+            src="assets/characters/james/james_idle.png"
+            alt="Favorite runner"
+          >
+
+          <strong id="favoriteName">James</strong>
+
+        </div>
+
+      </section>
+
+      <!-- RIGHT: PLAYER STATS -->
+      <section class="profile-stats">
+
+        <article class="card stat">
+          <div class="label">
+            PERSONAL BEST SCORE
+          </div>
+
+          <div class="value" id="best">—</div>
+
+          <p class="muted">
+            Server-validated scores only
+          </p>
+        </article>
+
+        <article class="card stat">
+          <div class="label">
+            TOTAL RUNS
+          </div>
+
+          <div class="value" id="runs">—</div>
+
+          <p class="muted">
+            Verified sessions
+          </p>
+        </article>
+
+        <article class="card stat">
+          <div class="label">
+            COINS COLLECTED
+          </div>
+
+          <div class="value" id="coins">—</div>
+
+          <p class="muted">
+            From verified runs
+          </p>
+        </article>
+
+        <article class="card stat">
+          <div class="label">
+            FAVORITE CHARACTER
+          </div>
+
+          <div class="value" id="favorite">—</div>
+
+          <p class="muted">
+            Your selected runner
+          </p>
+        </article>
+
+        <div class="profile-actions">
+
+          <a href="character.html" class="button primary">
+            ▶ PLAY NOW
+          </a>
+
+          <a href="leaderboard.html" class="button">
+            ▥ Hall of Fame
+          </a>
+
+        </div>
+
+        <p
+          id="message"
+          class="notice"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></p>
+
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>

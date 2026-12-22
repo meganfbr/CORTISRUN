@@ -1,3 +1,448 @@
-(async()=>{const sb=window.CORTIS_AUTH,rows=document.getElementById('rows'),podium=document.getElementById('podium'),status=document.getElementById('status');let mode='all';const renderEmpty=msg=>{rows.replaceChildren();const d=document.createElement('div');d.className='leader-row';d.textContent=msg;rows.appendChild(d);podium.replaceChildren()};async function load(){if(!sb){renderEmpty('Supabase public configuration is missing.');return}if(mode==='weekly'){renderEmpty('Weekly rankings will be enabled once verified session aggregation is available on the server.');status.textContent='Weekly scores are not yet enabled.';return}const {data,error}=await sb.from('high_scores').select('user_id,best_score,best_character').order('best_score',{ascending:false}).limit(100);if(error){renderEmpty('Rankings are unavailable. Please try again later.');status.textContent='Data access needs an approved, read-only leaderboard API or view with proper RLS.';return}if(!data?.length){renderEmpty('No verified high scores yet. Be the first to join the Hall of Fame!');return}
-// Public profiles may be restricted by RLS; never fabricate names.
-const {data:profiles}=await sb.from('profiles').select('id,username').in('id',data.map(x=>x.user_id));const names=new Map((profiles||[]).map(p=>[p.id,p.username]));rows.replaceChildren();podium.replaceChildren();data.forEach((entry,i)=>{let name=names.get(entry.user_id)||'Private Runner';const row=document.createElement('div');row.className='leader-row';const rank=document.createElement('strong');rank.textContent='#'+String(i+1).padStart(2,'0');const nm=document.createElement('span');nm.textContent='@'+name;const sc=document.createElement('strong');sc.style.textAlign='right';sc.textContent=Number(entry.best_score).toLocaleString('en-US');row.append(rank,nm,sc);rows.appendChild(row);if(i<3){let card=document.createElement('div');card.className='card center'+(i===0?' soft':'');let tag=document.createElement('div');tag.className='chip';tag.textContent='#'+String(i+1).padStart(2,'0');let img=document.createElement('img');let m=['james','martin','juhoon','seonghyeon','keonho'].includes(entry.best_character)?entry.best_character:'james';img.src=`assets/characters/${m}/${m}_idle.png`;img.className='avatar';img.alt='';let handle=document.createElement('h3');handle.textContent='@'+name;let score=document.createElement('div');score.className='num';score.textContent=Number(entry.best_score).toLocaleString('en-US');card.append(tag,img,handle,score);podium.appendChild(card)}});status.textContent='Scores shown here must be written by a trusted server-side verification process.'}document.getElementById('all').onclick=()=>{mode='all';document.getElementById('all').classList.add('primary');document.getElementById('weekly').classList.remove('primary');load()};document.getElementById('weekly').onclick=()=>{mode='weekly';document.getElementById('weekly').classList.add('primary');document.getElementById('all').classList.remove('primary');load()};load()})();
+
+/*
+ * CORTIS CITY RUN
+ * HALL OF FAME — BETA LEADERBOARD
+ *
+ * Features:
+ * - Supabase RPC
+ * - All Time ranking
+ * - Weekly ranking
+ * - Top 100
+ * - Top 3 podium
+ * - Username and character
+ * - Beta / Unverified notice
+ *
+ * IMPORTANT:
+ * This leaderboard displays unverified
+ * browser-reported scores.
+ */
+
+(async () => {
+    "use strict";
+  
+    // ==========================================
+    // 1. CONFIGURATION
+    // ==========================================
+  
+    const sb = window.CORTIS_AUTH;
+  
+    const $ = (id) => document.getElementById(id);
+  
+    const MEMBERS = [
+      "james",
+      "martin",
+      "juhoon",
+      "seonghyeon",
+      "keonho"
+    ];
+  
+    const ui = {
+      rows: $("rows"),
+      podium: $("podium"),
+      status: $("status"),
+      all: $("all"),
+      weekly: $("weekly")
+    };
+  
+    let currentMode = "all";
+    let requestVersion = 0;
+  
+    // ==========================================
+    // 2. CHECK HTML
+    // ==========================================
+  
+    const missing = Object.entries(ui)
+      .filter(([, value]) => !value)
+      .map(([key]) => key);
+  
+    if (missing.length) {
+      console.error(
+        "[CORTIS LEADERBOARD] Missing HTML IDs:",
+        missing
+      );
+  
+      return;
+    }
+  
+    // ==========================================
+    // 3. HELPERS
+    // ==========================================
+  
+    function formatNumber(value) {
+      return Number(value || 0)
+        .toLocaleString("en-US");
+    }
+  
+    function formatRank(value) {
+      return "#" + String(value).padStart(2, "0");
+    }
+  
+    function capitalize(value) {
+      if (!value) return "";
+  
+      return (
+        value.charAt(0).toUpperCase() +
+        value.slice(1)
+      );
+    }
+  
+    function getMember(value) {
+      return MEMBERS.includes(value)
+        ? value
+        : "james";
+    }
+  
+    function getUsername(value) {
+      return typeof value === "string" &&
+        value.trim()
+        ? value.trim()
+        : "Private Runner";
+    }
+  
+    function setStatus(message) {
+      ui.status.textContent = message;
+    }
+  
+    // ==========================================
+    // 4. EMPTY STATE
+    // ==========================================
+  
+    function renderEmpty(message) {
+      ui.rows.replaceChildren();
+      ui.podium.replaceChildren();
+  
+      const empty = document.createElement("div");
+  
+      empty.className = "leader-empty";
+      empty.textContent = message;
+  
+      empty.style.cssText = `
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        grid-column: 1 / -1;
+        padding: 45px 24px;
+        text-align: center;
+        color: #666665;
+        line-height: 1.7;
+        font-size: 15px;
+        overflow-wrap: break-word;
+      `;
+  
+      ui.rows.appendChild(empty);
+    }
+  
+    // ==========================================
+    // 5. CREATE LEADERBOARD ROW
+    // ==========================================
+  
+    function createRow(entry, index) {
+      const row = document.createElement("div");
+  
+      row.className = "leader-row";
+  
+      const rank = document.createElement("strong");
+  
+      rank.textContent = formatRank(
+        entry.rank ?? index + 1
+      );
+  
+      const runner = document.createElement("span");
+  
+      runner.textContent =
+        "@" + getUsername(entry.username);
+  
+      runner.style.minWidth = "0";
+      runner.style.overflowWrap = "anywhere";
+  
+      const score = document.createElement("strong");
+  
+      score.textContent = formatNumber(
+        entry.best_score
+      );
+  
+      score.style.textAlign = "right";
+  
+      row.append(
+        rank,
+        runner,
+        score
+      );
+  
+      return row;
+    }
+  
+    // ==========================================
+    // 6. CREATE PODIUM CARD
+    // ==========================================
+  
+    function createPodium(entry, index) {
+      const member = getMember(
+        entry.best_character
+      );
+  
+      const name = getUsername(
+        entry.username
+      );
+  
+      const card = document.createElement("div");
+  
+      card.className =
+        "card center" +
+        (index === 0 ? " soft" : "");
+  
+      const rank = document.createElement("div");
+  
+      rank.className = "chip";
+      rank.textContent = formatRank(index + 1);
+  
+      const image = document.createElement("img");
+  
+      image.src =
+        `assets/characters/${member}/` +
+        `${member}_idle.png`;
+  
+      image.alt =
+        capitalize(member) + " runner";
+  
+      image.className = "avatar";
+      image.loading = "lazy";
+  
+      image.style.objectFit = "contain";
+  
+      const username = document.createElement("h3");
+  
+      username.textContent = "@" + name;
+  
+      username.style.overflowWrap = "anywhere";
+  
+      const character = document.createElement("p");
+  
+      character.textContent =
+        capitalize(member);
+  
+      character.className = "muted";
+  
+      character.style.margin = "4px 0";
+  
+      const score = document.createElement("div");
+  
+      score.className = "num";
+      score.textContent = formatNumber(
+        entry.best_score
+      );
+  
+      card.append(
+        rank,
+        image,
+        username,
+        character,
+        score
+      );
+  
+      return card;
+    }
+  
+    // ==========================================
+    // 7. LOAD FROM SUPABASE RPC
+    // ==========================================
+  
+    async function loadLeaderboard() {
+      const version = ++requestVersion;
+      const mode = currentMode;
+  
+      ui.all.disabled = true;
+      ui.weekly.disabled = true;
+  
+      renderEmpty("Loading rankings...");
+  
+      if (!sb) {
+        renderEmpty(
+          "Supabase client is unavailable."
+        );
+  
+        setStatus("Database connection is missing.");
+  
+        ui.all.disabled = false;
+        ui.weekly.disabled = false;
+  
+        return;
+      }
+  
+      setStatus(
+        "Loading Beta · Unverified rankings..."
+      );
+  
+      try {
+        // Check login for authenticated-only RPC.
+        const {
+          data: { user },
+          error: authError
+        } = await sb.auth.getUser();
+  
+        if (authError) throw authError;
+  
+        if (!user) {
+          throw new Error(
+            "Please log in to view the Beta leaderboard."
+          );
+        }
+  
+        // Supabase database function.
+        const { data, error } = await sb.rpc(
+          "get_beta_leaderboard",
+          {
+            p_mode: mode
+          }
+        );
+  
+        if (error) throw error;
+  
+        // Ignore stale responses.
+        if (
+          version !== requestVersion ||
+          mode !== currentMode
+        ) {
+          return;
+        }
+  
+        const scores = Array.isArray(data)
+          ? data
+          : [];
+  
+        if (!scores.length) {
+          renderEmpty(
+            mode === "weekly"
+              ? "No recorded scores this week yet."
+              : "No recorded scores yet. " +
+                "Play a round to join the Beta ranking!"
+          );
+  
+          setStatus(
+            "BETA · UNVERIFIED — Scores are " +
+            "not yet validated by the server."
+          );
+  
+          return;
+        }
+  
+        // Clear existing cards.
+        ui.rows.replaceChildren();
+        ui.podium.replaceChildren();
+  
+        // Top 100 ranking.
+        scores.forEach((entry, index) => {
+          ui.rows.appendChild(
+            createRow(entry, index)
+          );
+        });
+  
+        // Top 3 podium.
+        scores.slice(0, 3).forEach(
+          (entry, index) => {
+            ui.podium.appendChild(
+              createPodium(entry, index)
+            );
+          }
+        );
+  
+        const period = mode === "weekly"
+          ? "Weekly"
+          : "All Time";
+  
+        setStatus(
+          `BETA · UNVERIFIED — Showing ` +
+          `${scores.length} ${period} runners. ` +
+          "Scores are not yet validated."
+        );
+  
+        console.log(
+          "[CORTIS LEADERBOARD] Loaded:",
+          {
+            mode,
+            count: scores.length,
+            scores
+          }
+        );
+  
+      } catch (error) {
+        if (
+          version !== requestVersion ||
+          mode !== currentMode
+        ) {
+          return;
+        }
+  
+        console.error(
+          "[CORTIS LEADERBOARD] Load failed:",
+          error
+        );
+  
+        renderEmpty(
+          "Unable to load leaderboard."
+        );
+  
+        setStatus(
+          "Leaderboard error: " +
+          (error.message || "Unknown error")
+        );
+  
+      } finally {
+        if (
+          version === requestVersion
+        ) {
+          ui.all.disabled = false;
+          ui.weekly.disabled = false;
+        }
+      }
+    }
+  
+    // ==========================================
+    // 8. CHANGE RANKING MODE
+    // ==========================================
+  
+    function setMode(mode) {
+      if (
+        mode !== "all" &&
+        mode !== "weekly"
+      ) {
+        return;
+      }
+  
+      currentMode = mode;
+  
+      ui.all.classList.toggle(
+        "primary",
+        mode === "all"
+      );
+  
+      ui.weekly.classList.toggle(
+        "primary",
+        mode === "weekly"
+      );
+  
+      void loadLeaderboard();
+    }
+  
+    // ==========================================
+    // 9. BUTTON EVENTS
+    // ==========================================
+  
+    ui.all.addEventListener(
+      "click",
+      () => setMode("all")
+    );
+  
+    ui.weekly.addEventListener(
+      "click",
+      () => setMode("weekly")
+    );
+  
+    // ==========================================
+    // 10. INITIALIZE
+    // ==========================================
+  
+    setMode("all");
+  
+  })();
+  
